@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Opname Asset</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #1a1a1a 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 3px solid #FFD700;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
+            color: #FFD700;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 4px solid #FFD700;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(255, 215, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1em;
+            color: #FFA500;
+        }
+
+        /* Tab Navigation */
+        .tab-container {
+            background: #1a1a1a;
+            border-bottom: 2px solid #FFD700;
+        }
+
+        .tab-nav {
+            display: flex;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            border: none;
+            background: #1a1a1a;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #999;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-button:hover {
+            background: #2a2a2a;
+            color: #FFD700;
+        }
+
+        .tab-button.active {
+            background: #333;
+            color: #FFD700;
+            border-bottom: 3px solid #FFD700;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .content {
+            padding: 0;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #fffef0;
+            border-radius: 10px;
+            border-left: 4px solid #FFD700;
+        }
+
+        .section h2 {
+            color: #1a1a1a;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: #FFD700;
+            color: #1a1a1a;
+            border: 2px solid #1a1a1a;
+        }
+
+        .btn-primary:hover {
+            background: #FFA500;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-success {
+            background: #FFD700;
+            color: #1a1a1a;
+            border: 2px solid #1a1a1a;
+        }
+
+        .btn-success:hover {
+            background: #FFA500;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-danger {
+            background: #1a1a1a;
+            color: #FFD700;
+            border: 2px solid #FFD700;
+        }
+
+        .btn-danger:hover {
+            background: #333;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-info {
+            background: #FFA500;
+            color: #1a1a1a;
+            border: 2px solid #1a1a1a;
+        }
+
+        .btn-info:hover {
+            background: #FF8C00;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 165, 0, 0.4);
+        }
+
+        .btn-warning {
+            background: #ff6b6b;
+            color: white;
+            border: 2px solid #ff5252;
+        }
+
+        .btn-warning:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input:disabled {
+            background-color: #f0f0f0;
+            cursor: not-allowed;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #FFD700;
+        }
+
+        table thead {
+            background: #1a1a1a;
+            color: #FFD700;
+        }
+
+        table th,
+        table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #FFD700;
+        }
+
+        table tbody tr:hover {
+            background: #fffef0;
+        }
+
+        .image-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .image-item {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #FFD700;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-item .remove-img {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #1a1a1a;
+            color: #FFD700;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .camera-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .camera-modal.active {
+            display: flex;
+        }
+
+        .camera-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 90%;
+            max-height: 90%;
+            border: 3px solid #FFD700;
+        }
+
+        #camera-video {
+            max-width: 100%;
+            border-radius: 8px;
+        }
+
+        .camera-controls {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .alert-success {
+            background: #fff9e6;
+            color: #1a1a1a;
+            border: 2px solid #FFD700;
+        }
+
+        .alert-error {
+            background: #ffe6e6;
+            color: #721c24;
+            border: 2px solid #ff5252;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 2px solid #1a1a1a;
+        }
+
+        .stat-card h3 {
+            font-size: 2em;
+            color: #1a1a1a;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.5);
+        }
+
+        .stat-card p {
+            color: #1a1a1a;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        #upload-image {
+            display: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Watermark */
+        .watermark {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            color: #FFD700;
+            text-align: center;
+            padding: 8px 15px;
+            font-size: 0.85em;
+            font-weight: 600;
+            border-bottom: 2px solid #FFD700;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .watermark span {
+            color: #FFA500;
+            font-style: italic;
+        }
+
+        /* Autocomplete Dropdown */
+        .autocomplete-container {
+            position: relative;
+        }
+
+        .autocomplete-items {
+            position: absolute;
+            border: 2px solid #FFD700;
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .autocomplete-items div {
+            padding: 10px;
+            cursor: pointer;
+            background-color: #fff;
+            border-bottom: 1px solid #FFD700;
+        }
+
+        .autocomplete-items div:hover {
+            background-color: #fffef0;
+        }
+
+        .autocomplete-active {
+            background-color: #FFD700 !important;
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 5px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .header p {
+                font-size: 0.9em;
+            }
+
+            .tab-content {
+                padding: 15px;
+            }
+
+            .section {
+                padding: 15px;
+            }
+
+            .section h2 {
+                font-size: 1.1em;
+            }
+
+            table {
+                font-size: 0.85em;
+            }
+
+            .btn {
+                padding: 10px 16px;
+                font-size: 0.9em;
+                margin: 3px;
+            }
+
+            .stat-card h3 {
+                font-size: 1.5em;
+            }
+
+            .tab-button {
+                min-width: 120px;
+                padding: 12px 15px;
+                font-size: 0.9em;
+            }
+
+            .form-group label {
+                font-size: 0.9em;
+            }
+
+            .form-group input,
+            .form-group textarea {
+                font-size: 0.9em;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="watermark">
+            ✨ <span>Amir's concept and idea, BMDP 34</span> ✨
+        </div>
+        <div class="header">
+            <h1>📦 Stock Opname Asset</h1>
+            <p>Sistem Pencatatan Stock Opname dengan Foto</p>
+        </div>
+
+        <div class="content">
+            <!-- Tab Navigation -->
+            <div class="tab-container">
+                <div class="tab-nav">
+                    <button class="tab-button active" onclick="switchTab('master')">📁 Master Data</button>
+                    <button class="tab-button" onclick="switchTab('input')" id="tab-input-btn">✏️ Input Opname</button>
+                    <button class="tab-button" onclick="switchTab('data')" id="tab-data-btn">📊 Data & Laporan</button>
+                </div>
+            </div>
+
+            <!-- Tab Content: Master Data -->
+            <div id="tab-master" class="tab-content active">
+                <div class="section">
+                    <h2>📁 Upload Master Data</h2>
+                    <div class="form-group">
+                        <label>Upload File Excel Master Data:</label>
+                        <input type="file" id="master-file" accept=".xlsx, .xls">
+                        <p style="margin-top: 10px; color: #666; font-size: 0.9em;">
+                            Format: Kolom A = Nomor Asset, B = Deskripsi, C = Qty Sistem
+                        </p>
+                    </div>
+                    <button class="btn btn-info" onclick="downloadTemplate()">📥 Download Template Excel</button>
+                </div>
+
+                <div class="section">
+                    <h2>💾 Backup & Restore Data</h2>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <button class="btn btn-success" onclick="backupData()">📦 Backup Semua Data</button>
+                        <button class="btn btn-primary" onclick="document.getElementById('restore-file').click()">🔄 Restore Data</button>
+                        <input type="file" id="restore-file" accept=".json" style="display: none;" onchange="restoreData(event)">
+                        <button class="btn btn-warning" onclick="resetAllData()">⚠️ Reset Semua Data</button>
+                        <button class="btn btn-danger" onclick="deleteAllData()">🗑️ Hapus Semua Data</button>
+                    </div>
+                    <p style="margin-top: 10px; color: #666; font-size: 0.85em;">
+                        <strong>Backup:</strong> Download file backup (.json)<br>
+                        <strong>Restore:</strong> Upload file backup untuk mengembalikan data<br>
+                        <strong>Reset:</strong> Hapus data opname, master data tetap ada<br>
+                        <strong>Hapus:</strong> Hapus semua data termasuk master data
+                    </p>
+                </div>
+
+                <!-- Statistics -->
+                <div id="stats-section" class="hidden">
+                    <div class="stats">
+                        <div class="stat-card">
+                            <h3 id="stat-total">0</h3>
+                            <p>Total Asset di Master</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="stat-opname">0</h3>
+                            <p>Sudah Di-opname</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="stat-selisih">0</h3>
+                            <p>Ada Selisih</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Input Form -->
+            <div id="tab-input" class="tab-content">
+                <div class="section">
+                    <h2>✏️ Input Data Opname</h2>
+                    <div id="alert-container"></div>
+                    
+                    <div class="form-group">
+                        <label>Nomor Asset / Kata Kunci:</label>
+                        <div class="autocomplete-container">
+                            <input type="text" id="nomor-asset" placeholder="Ketik nomor asset atau kata kunci deskripsi..." autocomplete="off">
+                            <div id="autocomplete-list" class="autocomplete-items" style="display: none;"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Deskripsi Asset:</label>
+                        <input type="text" id="deskripsi" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Qty Sistem:</label>
+                        <input type="number" id="qty-sistem" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Qty Aktual: *</label>
+                        <input type="number" id="qty-aktual" placeholder="Masukkan qty aktual...">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Selisih:</label>
+                        <input type="number" id="selisih" disabled>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Keterangan:</label>
+                        <textarea id="keterangan" rows="3" placeholder="Masukkan keterangan..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Foto Asset:</label>
+                        <div>
+                            <button class="btn btn-primary" onclick="openCamera()" type="button">📷 Ambil Foto</button>
+                            <button class="btn btn-info" onclick="document.getElementById('upload-image').click()" type="button">📁 Upload Gambar</button>
+                            <input type="file" id="upload-image" accept="image/*" multiple onchange="handleImageUpload(event)" style="display: none;">
+                        </div>
+                        <div id="image-preview" class="image-preview"></div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <button class="btn btn-success" onclick="saveOpname()" type="button">💾 Save Data</button>
+                        <button class="btn btn-danger" onclick="resetForm()" type="button">🔄 Reset Form</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Data Table -->
+            <div id="tab-data" class="tab-content">
+                <div class="section">
+                    <h2>📊 Data Stock Opname</h2>
+                    <div id="no-data-message" style="text-align: center; padding: 40px; color: #999;">
+                        <h3>Belum ada data opname</h3>
+                        <p>Silakan input data opname terlebih dahulu</p>
+                    </div>
+                    <div id="data-container" class="hidden">
+                        <div style="margin-bottom: 15px;">
+                            <button class="btn btn-success" onclick="exportToExcel()">📗 Download Excel</button>
+                            <button class="btn btn-danger" onclick="exportToPDF()">📕 Download PDF</button>
+                            <button class="btn btn-danger" onclick="clearAllData()">🗑️ Hapus Semua Data</button>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table id="opname-table">
+                                <thead>
+                                    <tr>
+                                        <th>No</th>
+                                        <th>Nomor Asset</th>
+                                        <th>Deskripsi</th>
+                                        <th>Qty Sistem</th>
+                                        <th>Qty Aktual</th>
+                                        <th>Selisih</th>
+                                        <th>Keterangan</th>
+                                        <th>Foto</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="opname-tbody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera Modal -->
+    <div id="camera-modal" class="camera-modal">
+        <div class="camera-content">
+            <video id="camera-video" autoplay playsinline></video>
+            <canvas id="camera-canvas" style="display: none;"></canvas>
+            <div class="camera-controls">
+                <button class="btn btn-success" onclick="capturePhoto()" type="button">📸 Ambil Foto</button>
+                <button class="btn btn-danger" onclick="closeCamera()" type="button">❌ Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let masterData = [];
+        let opnameData = JSON.parse(localStorage.getItem('opnameData')) || [];
+        let currentImages = [];
+        let cameraStream = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMasterFromStorage();
+            renderTable();
+            updateStats();
+            
+            // Event listeners
+            document.getElementById('master-file').addEventListener('change', handleMasterFile);
+            document.getElementById('nomor-asset').addEventListener('input', handleAssetSearch);
+            document.getElementById('qty-aktual').addEventListener('input', calculateSelisih);
+        });
+
+        // Switch Tab Function
+        function switchTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active from all buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById('tab-' + tabName).classList.add('active');
+            
+            // Set active button
+            event.target.classList.add('active');
+        }
+
+        // Download Template
+        function downloadTemplate() {
+            const wb = XLSX.utils.book_new();
+            const wsData = [
+                ['Nomor Asset', 'Deskripsi Asset', 'Qty Sistem'],
+                ['AST001', 'Laptop Dell Latitude 5420', 5],
+                ['AST002', 'Monitor LG 24 inch', 10],
+                ['AST003', 'Keyboard Logitech K380', 15],
+                ['AST004', 'Mouse Wireless', 20],
+                ['AST005', 'Printer HP LaserJet', 3]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            XLSX.utils.book_append_sheet(wb, ws, 'Master Asset');
+            XLSX.writeFile(wb, 'Template_Master_Asset.xlsx');
+        }
+
+        // Handle Master File Upload
+        function handleMasterFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
+                    
+                    masterData = [];
+                    for (let i = 1; i < jsonData.length; i++) {
+                        if (jsonData[i][0]) {
+                            masterData.push({
+                                nomorAsset: String(jsonData[i][0]),
+                                deskripsi: jsonData[i][1] || '',
+                                qtySistem: Number(jsonData[i][2]) || 0
+                            });
+                        }
+                    }
+                    
+                    localStorage.setItem('masterData', JSON.stringify(masterData));
+                    showAlert('Master data berhasil diupload! Total ' + masterData.length + ' asset.', 'success');
+                    document.getElementById('stats-section').classList.remove('hidden');
+                    document.getElementById('tab-input-btn').disabled = false;
+                    updateStats();
+                } catch (error) {
+                    showAlert('Error membaca file: ' + error.message, 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Load master from storage
+        function loadMasterFromStorage() {
+            const stored = localStorage.getItem('masterData');
+            if (stored) {
+                masterData = JSON.parse(stored);
+                document.getElementById('stats-section').classList.remove('hidden');
+                document.getElementById('tab-input-btn').disabled = false;
+            }
+        }
+
+        // Handle Asset Search with Autocomplete
+        function handleAssetSearch(e) {
+            const input = e.target.value.trim().toLowerCase();
+            const autocompleteList = document.getElementById('autocomplete-list');
+            
+            // Clear previous results
+            autocompleteList.innerHTML = '';
+            autocompleteList.style.display = 'none';
+            
+            if (input.length === 0) {
+                document.getElementById('deskripsi').value = '';
+                document.getElementById('qty-sistem').value = '';
+                document.getElementById('selisih').value = '';
+                return;
+            }
+            
+            // Find matches
+            const matches = masterData.filter(item => {
+                const nomorMatch = item.nomorAsset.toLowerCase().includes(input);
+                const deskripsiMatch = item.deskripsi.toLowerCase().includes(input);
+                return nomorMatch || deskripsiMatch;
+            });
+            
+            if (matches.length > 0) {
+                autocompleteList.style.display = 'block';
+                
+                matches.slice(0, 10).forEach(item => {
+                    const div = document.createElement('div');
+                    div.innerHTML = `<strong>${item.nomorAsset}</strong> - ${item.deskripsi}`;
+                    div.addEventListener('click', function() {
+                        selectAsset(item);
+                    });
+                    autocompleteList.appendChild(div);
+                });
+            }
+            
+            // Check exact match
+            const exactMatch = masterData.find(item => item.nomorAsset.toLowerCase() === input);
+            if (exactMatch) {
+                selectAsset(exactMatch);
+                autocompleteList.style.display = 'none';
+            }
+        }
+        
+        function selectAsset(item) {
+            document.getElementById('nomor-asset').value = item.nomorAsset;
+            document.getElementById('deskripsi').value = item.deskripsi;
+            document.getElementById('qty-sistem').value = item.qtySistem;
+            document.getElementById('autocomplete-list').style.display = 'none';
+            calculateSelisih();
+        }
+        
+        // Close autocomplete when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.matches('#nomor-asset')) {
+                document.getElementById('autocomplete-list').style.display = 'none';
+            }
+        });
+
+        // Calculate Selisih
+        function calculateSelisih() {
+            const qtySistem = Number(document.getElementById('qty-sistem').value) || 0;
+            const qtyAktual = Number(document.getElementById('qty-aktual').value) || 0;
+            const selisih = qtyAktual - qtySistem;
+            document.getElementById('selisih').value = selisih;
+        }
+
+        // Camera Functions
+        function openCamera() {
+            const modal = document.getElementById('camera-modal');
+            const video = document.getElementById('camera-video');
+            
+            // Check if getUserMedia is supported
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showAlert('Browser Anda tidak mendukung akses kamera. Gunakan Upload Gambar sebagai alternatif.', 'error');
+                return;
+            }
+            
+            navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    facingMode: 'environment',
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                } 
+            })
+                .then(stream => {
+                    cameraStream = stream;
+                    video.srcObject = stream;
+                    modal.classList.add('active');
+                    console.log('Kamera berhasil diakses');
+                })
+                .catch(err => {
+                    console.error('Error accessing camera:', err);
+                    showAlert('Tidak dapat mengakses kamera: ' + err.message + '. Pastikan Anda memberikan izin akses kamera.', 'error');
+                });
+        }
+
+        function closeCamera() {
+            const modal = document.getElementById('camera-modal');
+            const video = document.getElementById('camera-video');
+            
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+                cameraStream = null;
+            }
+            modal.classList.remove('active');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('camera-video');
+            const canvas = document.getElementById('camera-canvas');
+            const context = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            context.drawImage(video, 0, 0);
+            
+            const imageData = canvas.toDataURL('image/jpeg', 0.8);
+            currentImages.push(imageData);
+            updateImagePreview();
+            closeCamera();
+            showAlert('Foto berhasil diambil!', 'success');
+        }
+
+        // Handle Image Upload
+        function handleImageUpload(e) {
+            console.log('Upload triggered');
+            const files = e.target.files;
+            console.log('Files selected:', files.length);
+            
+            if (files.length === 0) {
+                showAlert('Tidak ada file yang dipilih', 'error');
+                return;
+            }
+            
+            let processedCount = 0;
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                console.log('Processing file:', file.name, file.type, file.size);
+                
+                if (!file.type.startsWith('image/')) {
+                    showAlert('File ' + file.name + ' bukan gambar!', 'error');
+                    continue;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentImages.push(e.target.result);
+                    processedCount++;
+                    console.log('Image loaded:', processedCount);
+                    updateImagePreview();
+                    
+                    if (processedCount === files.length) {
+                        showAlert(processedCount + ' gambar berhasil diupload!', 'success');
+                    }
+                };
+                reader.onerror = function(e) {
+                    console.error('Error reading file:', e);
+                    showAlert('Error membaca file ' + file.name, 'error');
+                };
+                reader.readAsDataURL(file);
+            }
+            
+            // Reset input value so same file can be selected again
+            e.target.value = '';
+        }
+
+        // Update Image Preview
+        function updateImagePreview() {
+            const preview = document.getElementById('image-preview');
+            preview.innerHTML = '';
+            
+            currentImages.forEach((img, index) => {
+                const div = document.createElement('div');
+                div.className = 'image-item';
+                div.innerHTML = `
+                    <img src="${img}" alt="Preview">
+                    <button class="remove-img" onclick="removeImage(${index})">×</button>
+                `;
+                preview.appendChild(div);
+            });
+        }
+
+        // Remove Image
+        function removeImage(index) {
+            currentImages.splice(index, 1);
+            updateImagePreview();
+        }
+
+        // Save Opname
+        function saveOpname() {
+            const nomorAsset = document.getElementById('nomor-asset').value.trim();
+            const deskripsi = document.getElementById('deskripsi').value;
+            const qtySistem = Number(document.getElementById('qty-sistem').value) || 0;
+            const qtyAktual = Number(document.getElementById('qty-aktual').value);
+            const selisih = Number(document.getElementById('selisih').value) || 0;
+            const keterangan = document.getElementById('keterangan').value;
+
+            if (!nomorAsset) {
+                showAlert('Nomor asset harus diisi!', 'error');
+                return;
+            }
+
+            if (!deskripsi) {
+                showAlert('Nomor asset tidak ditemukan di master data!', 'error');
+                return;
+            }
+
+            if (qtyAktual === '' || isNaN(qtyAktual)) {
+                showAlert('Qty aktual harus diisi!', 'error');
+                return;
+            }
+
+            const opnameItem = {
+                id: Date.now(),
+                nomorAsset,
+                deskripsi,
+                qtySistem,
+                qtyAktual,
+                selisih,
+                keterangan,
+                images: [...currentImages],
+                timestamp: new Date().toISOString()
+            };
+
+            opnameData.push(opnameItem);
+            localStorage.setItem('opnameData', JSON.stringify(opnameData));
+            
+            showAlert('Data berhasil disimpan!', 'success');
+            resetForm();
+            renderTable();
+            updateStats();
+            document.getElementById('table-section').classList.remove('hidden');
+        }
+
+        // Reset Form
+        function resetForm() {
+            document.getElementById('nomor-asset').value = '';
+            document.getElementById('deskripsi').value = '';
+            document.getElementById('qty-sistem').value = '';
+            document.getElementById('qty-aktual').value = '';
+            document.getElementById('selisih').value = '';
+            document.getElementById('keterangan').value = '';
+            currentImages = [];
+            updateImagePreview();
+        }
+
+        // Render Table
+        function renderTable() {
+            const tbody = document.getElementById('opname-tbody');
+            tbody.innerHTML = '';
+
+            if (opnameData.length === 0) {
+                document.getElementById('no-data-message').style.display = 'block';
+                document.getElementById('data-container').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('no-data-message').style.display = 'none';
+            document.getElementById('data-container').classList.remove('hidden');
+
+            opnameData.forEach((item, index) => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${item.nomorAsset}</td>
+                    <td>${item.deskripsi}</td>
+                    <td>${item.qtySistem}</td>
+                    <td>${item.qtyAktual}</td>
+                    <td style="color: ${item.selisih < 0 ? 'red' : item.selisih > 0 ? 'green' : 'black'}">
+                        ${item.selisih}
+                    </td>
+                    <td>${item.keterangan || '-'}</td>
+                    <td>${item.images.length} foto</td>
+                    <td>
+                        <button class="btn btn-info" style="padding: 5px 10px; font-size: 0.85em;" onclick="viewImages(${item.id})">👁️ Lihat</button>
+                        <button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.85em;" onclick="deleteOpname(${item.id})">🗑️</button>
+                    </td>
+                `;
+            });
+        }
+
+        // View Images
+        function viewImages(id) {
+            const item = opnameData.find(i => i.id === id);
+            if (!item || item.images.length === 0) {
+                alert('Tidak ada foto untuk asset ini');
+                return;
+            }
+
+            const newWindow = window.open('', '_blank');
+            let html = `
+                <html>
+                <head>
+                    <title>Foto ${item.nomorAsset}</title>
+                    <style>
+                        body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+                        h2 { color: #667eea; }
+                        .info { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+                        .images { display: flex; flex-wrap: wrap; gap: 15px; }
+                        .images img { max-width: 300px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+                    </style>
+                </head>
+                <body>
+                    <h2>Foto Asset: ${item.nomorAsset}</h2>
+                    <div class="info">
+                        <p><strong>Deskripsi:</strong> ${item.deskripsi}</p>
+                        <p><strong>Qty Sistem:</strong> ${item.qtySistem}</p>
+                        <p><strong>Qty Aktual:</strong> ${item.qtyAktual}</p>
+                        <p><strong>Selisih:</strong> ${item.selisih}</p>
+                        <p><strong>Keterangan:</strong> ${item.keterangan || '-'}</p>
+                    </div>
+                    <div class="images">
+            `;
+            
+            item.images.forEach((img, idx) => {
+                html += `<img src="${img}" alt="Foto ${idx + 1}">`;
+            });
+            
+            html += `
+                    </div>
+                </body>
+                </html>
+            `;
+            
+            newWindow.document.write(html);
+        }
+
+        // Delete Opname
+        function deleteOpname(id) {
+            if (confirm('Yakin ingin menghapus data ini?')) {
+                opnameData = opnameData.filter(item => item.id !== id);
+                localStorage.setItem('opnameData', JSON.stringify(opnameData));
+                renderTable();
+                updateStats();
+                showAlert('Data berhasil dihapus!', 'success');
+            }
+        }
+
+        // Clear All Data
+        function clearAllData() {
+            if (confirm('Yakin ingin menghapus SEMUA data opname? Data master tidak akan terhapus.')) {
+                opnameData = [];
+                localStorage.setItem('opnameData', JSON.stringify(opnameData));
+                renderTable();
+                updateStats();
+                showAlert('Semua data opname berhasil dihapus!', 'success');
+            }
+        }
+
+        // Backup Data
+        function backupData() {
+            const backupObj = {
+                masterData: masterData,
+                opnameData: opnameData,
+                backupDate: new Date().toISOString(),
+                version: '1.0'
+            };
+            
+            const dataStr = JSON.stringify(backupObj, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = 'Backup_Stock_Opname_' + new Date().toISOString().split('T')[0] + '.json';
+            anchor.click();
+            window.URL.revokeObjectURL(url);
+            
+            showAlert('Backup berhasil didownload!', 'success');
+        }
+
+        // Restore Data
+        function restoreData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backupObj = JSON.parse(e.target.result);
+                    
+                    if (!backupObj.masterData || !backupObj.opnameData) {
+                        showAlert('Format file backup tidak valid!', 'error');
+                        return;
+                    }
+                    
+                    if (confirm('Restore data akan menimpa semua data yang ada. Lanjutkan?')) {
+                        masterData = backupObj.masterData;
+                        opnameData = backupObj.opnameData;
+                        
+                        localStorage.setItem('masterData', JSON.stringify(masterData));
+                        localStorage.setItem('opnameData', JSON.stringify(opnameData));
+                        
+                        renderTable();
+                        updateStats();
+                        document.getElementById('stats-section').classList.remove('hidden');
+                        document.getElementById('tab-input-btn').disabled = false;
+                        
+                        showAlert('Data berhasil di-restore! Total ' + masterData.length + ' master asset dan ' + opnameData.length + ' data opname.', 'success');
+                    }
+                } catch (error) {
+                    showAlert('Error membaca file backup: ' + error.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+            
+            // Reset input
+            e.target.value = '';
+        }
+
+        // Reset All Data (Clear opname only)
+        function resetAllData() {
+            if (confirm('Reset akan menghapus semua data OPNAME tetapi data MASTER tetap ada. Lanjutkan?')) {
+                opnameData = [];
+                localStorage.setItem('opnameData', JSON.stringify(opnameData));
+                renderTable();
+                updateStats();
+                showAlert('Data opname berhasil direset! Master data tetap tersimpan.', 'success');
+            }
+        }
+
+        // Delete All Data (Clear everything)
+        function deleteAllData() {
+            if (confirm('PERINGATAN! Ini akan menghapus SEMUA DATA termasuk master data dan data opname. Yakin ingin melanjutkan?')) {
+                if (confirm('Konfirmasi sekali lagi: Semua data akan terhapus permanen!')) {
+                    masterData = [];
+                    opnameData = [];
+                    localStorage.removeItem('masterData');
+                    localStorage.removeItem('opnameData');
+                    
+                    renderTable();
+                    updateStats();
+                    document.getElementById('stats-section').classList.add('hidden');
+                    
+                    showAlert('Semua data berhasil dihapus!', 'success');
+                }
+            }
+        }
+
+        // Update Statistics
+        function updateStats() {
+            const totalMaster = masterData.length;
+            const totalOpname = opnameData.length;
+            const totalSelisih = opnameData.filter(item => item.selisih !== 0).length;
+
+            document.getElementById('stat-total').textContent = totalMaster;
+            document.getElementById('stat-opname').textContent = totalOpname;
+            document.getElementById('stat-selisih').textContent = totalSelisih;
+        }
+
+        // Export to Excel with Images
+        async function exportToExcel() {
+            if (opnameData.length === 0) {
+                alert('Tidak ada data untuk diexport!');
+                return;
+            }
+
+            try {
+                const workbook = new ExcelJS.Workbook();
+                const worksheet = workbook.addWorksheet('Stock Opname');
+
+                // Set column widths
+                worksheet.columns = [
+                    { header: 'No', key: 'no', width: 5 },
+                    { header: 'Nomor Asset', key: 'nomorAsset', width: 15 },
+                    { header: 'Deskripsi', key: 'deskripsi', width: 30 },
+                    { header: 'Qty Sistem', key: 'qtySistem', width: 12 },
+                    { header: 'Qty Aktual', key: 'qtyAktual', width: 12 },
+                    { header: 'Selisih', key: 'selisih', width: 10 },
+                    { header: 'Keterangan', key: 'keterangan', width: 25 },
+                    { header: 'Foto 1', key: 'foto1', width: 20 },
+                    { header: 'Foto 2', key: 'foto2', width: 20 },
+                    { header: 'Foto 3', key: 'foto3', width: 20 }
+                ];
+
+                // Style header
+                worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                worksheet.getRow(1).fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: 'FF667eea' }
+                };
+                worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
+
+                let currentRow = 2;
+
+                for (let i = 0; i < opnameData.length; i++) {
+                    const item = opnameData[i];
+                    
+                    // Add data row
+                    const row = worksheet.getRow(currentRow);
+                    row.values = [
+                        i + 1,
+                        item.nomorAsset,
+                        item.deskripsi,
+                        item.qtySistem,
+                        item.qtyAktual,
+                        item.selisih,
+                        item.keterangan || '-',
+                        '', '', '' // Placeholder for images
+                    ];
+
+                    // Set row height for images
+                    row.height = 100;
+
+                    // Center align
+                    row.alignment = { vertical: 'middle', horizontal: 'left' };
+
+                    // Add images if available
+                    for (let j = 0; j < Math.min(item.images.length, 3); j++) {
+                        try {
+                            const imageBase64 = item.images[j].split(',')[1];
+                            const imageId = workbook.addImage({
+                                base64: imageBase64,
+                                extension: 'jpeg',
+                            });
+
+                            worksheet.addImage(imageId, {
+                                tl: { col: 7 + j, row: currentRow - 1 },
+                                ext: { width: 120, height: 90 }
+                            });
+                        } catch (err) {
+                            console.error('Error adding image:', err);
+                        }
+                    }
+
+                    currentRow++;
+                }
+
+                // Generate Excel file
+                const buffer = await workbook.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const url = window.URL.createObjectURL(blob);
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = 'Laporan_Stock_Opname_' + new Date().toISOString().split('T')[0] + '.xlsx';
+                anchor.click();
+                window.URL.revokeObjectURL(url);
+
+                showAlert('Excel berhasil didownload dengan foto!', 'success');
+            } catch (error) {
+                console.error('Error exporting to Excel:', error);
+                showAlert('Error saat export Excel: ' + error.message, 'error');
+            }
+        }
+
+        // Export to PDF
+        async function exportToPDF() {
+            if (opnameData.length === 0) {
+                alert('Tidak ada data untuk diexport!');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            let yPos = 20;
+            
+            // Title
+            doc.setFontSize(18);
+            doc.text('LAPORAN STOCK OPNAME ASSET', 105, yPos, { align: 'center' });
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.text('Tanggal: ' + new Date().toLocaleString('id-ID'), 105, yPos, { align: 'center' });
+            yPos += 15;
+
+            // Loop through each item
+            for (let i = 0; i < opnameData.length; i++) {
+                const item = opnameData[i];
+                
+                // Check if we need a new page
+                if (yPos > 250) {
+                    doc.addPage();
+                    yPos = 20;
+                }
+
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'bold');
+                doc.text(`${i + 1}. ${item.nomorAsset} - ${item.deskripsi}`, 15, yPos);
+                yPos += 7;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Qty Sistem: ${item.qtySistem} | Qty Aktual: ${item.qtyAktual} | Selisih: ${item.selisih}`, 15, yPos);
+                yPos += 6;
+                
+                if (item.keterangan) {
+                    doc.text(`Keterangan: ${item.keterangan}`, 15, yPos);
+                    yPos += 6;
+                }
+
+                // Add images
+                if (item.images.length > 0) {
+                    doc.text(`Foto (${item.images.length}):`, 15, yPos);
+                    yPos += 5;
+                    
+                    for (let j = 0; j < item.images.length && j < 3; j++) {
+                        if (yPos > 230) {
+                            doc.addPage();
+                            yPos = 20;
+                        }
+                        
+                        try {
+                            doc.addImage(item.images[j], 'JPEG', 15, yPos, 50, 50);
+                            if (j < item.images.length - 1 && j < 2) {
+                                doc.addImage(item.images[j + 1], 'JPEG', 70, yPos, 50, 50);
+                                if (j < item.images.length - 2 && j < 1) {
+                                    doc.addImage(item.images[j + 2], 'JPEG', 125, yPos, 50, 50);
+                                }
+                            }
+                            yPos += 55;
+                            j += 2;
+                        } catch (err) {
+                            console.error('Error adding image:', err);
+                        }
+                    }
+                }
+
+                yPos += 5;
+            }
+
+            const filename = 'Laporan_Stock_Opname_' + new Date().toISOString().split('T')[0] + '.pdf';
+            doc.save(filename);
+        }
+
+        // Show Alert
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+            
+            container.innerHTML = `
+                <div class="alert ${alertClass}">
+                    ${message}
+                </div>
+            `;
+
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
